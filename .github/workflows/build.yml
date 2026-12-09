@@ -1,0 +1,42 @@
+name: Build Doodh Ka Hisab APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract and Build APK
+        run: |
+          set -e
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          test -n "$ZIP_FILE"
+          mkdir -p unpacked
+          unzip -q "$ZIP_FILE" -d unpacked
+          PROJECT_DIR=$(find unpacked -name settings.gradle -type f -print -quit | xargs dirname)
+          cd "$PROJECT_DIR"
+          gradle --no-daemon assembleDebug
+          mkdir -p "$GITHUB_WORKSPACE/apk-output"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk-output/"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DoodhKaHisab-APK
+          path: apk-output/app-debug.apk
